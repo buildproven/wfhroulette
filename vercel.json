@@ -2,6 +2,10 @@
   "version": 2,
   "rewrites": [
     {
+      "source": "/terms",
+      "destination": "/web/terms.html"
+    },
+    {
       "source": "/",
       "destination": "/web/index.html"
     },

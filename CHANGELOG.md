@@ -38,4 +38,4 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 For a complete list of changes, see the [git history](https://github.com/buildproven/wfhroulette).
 
-> **BuildProven LLC** · [buildproven.ai](https://buildproven.ai)
+> **BuildProven** (Vibe Build Lab LLC) · [buildproven.ai](https://buildproven.ai)

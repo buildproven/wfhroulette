@@ -22,6 +22,7 @@ WFHroulette/
 ├── web/
 │   ├── server.js        # Static file server (Node.js)
 │   ├── index.html       # Web UI (HTML)
+│   ├── terms.html       # Terms and privacy (/terms)
 │   ├── app.js           # Frontend JavaScript (imports from src/util.js)
 │   └── style.css        # Styling
 ├── test/
@@ -248,4 +249,4 @@ Tests end-to-end functionality:
 
 For detailed development information, see [TESTING.md](TESTING.md) and [DEPLOYMENT.md](DEPLOYMENT.md).
 
-> **BuildProven LLC** · [buildproven.ai](https://buildproven.ai)
+> **BuildProven** (Vibe Build Lab LLC) · [buildproven.ai](https://buildproven.ai)
