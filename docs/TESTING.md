@@ -240,4 +240,4 @@ npm run web
 
 For more information, see [ARCHITECTURE.md](ARCHITECTURE.md) and [DEPLOYMENT.md](DEPLOYMENT.md).
 
-> **BuildProven LLC** · [buildproven.ai](https://buildproven.ai)
+> **BuildProven** (Vibe Build Lab LLC) · [buildproven.ai](https://buildproven.ai)

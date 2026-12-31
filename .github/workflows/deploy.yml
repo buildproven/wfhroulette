@@ -1,0 +1,109 @@
+name: Deploy
+
+# REQ-DEPLOY-1 (machine-setup config/deploy.yml; copy, do not edit here): every push to main deploys production on
+# Vercel. Vercel Hobby cannot link a private repo owned by an organization (repo_owned_by_org), so Vercel builds
+# nothing on its own; this job uploads the tree and Vercel builds it with the project's env vars.
+# VERCEL_TOKEN is the buildproven org secret; the Vercel org and project IDs are not secrets and are set here. The runner is GitHub-hosted (cloud) unless
+# the repo variable DEPLOY_RUNS_ON (JSON) routes it elsewhere, e.g. '["self-hosted","keel-local"]'.
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['**.md', 'docs/**', '.github/ISSUE_TEMPLATE/**']
+  workflow_dispatch:
+
+# Only the newest main matters: a newer push cancels a deploy still waiting or running.
+concurrency:
+  group: deploy-production
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ${{ fromJSON(vars.DEPLOY_RUNS_ON || '"ubuntu-latest"') }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - name: Deploy production
+        id: deploy
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID || 'team_nfckrX7UoY28rW6SsrPzVW3x' }}
+          VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID || 'prj_Cyd7dfPbCMqV3hDg23cEQlL2SZYI' }}
+        run: |
+          if [ -z "$VERCEL_TOKEN" ] || [ -z "$VERCEL_ORG_ID" ] || [ -z "$VERCEL_PROJECT_ID" ]; then
+            echo "::error::VERCEL_TOKEN, VERCEL_ORG_ID or VERCEL_PROJECT_ID is not set: add the org secret VERCEL_TOKEN"
+            exit 1
+          fi
+          out=$(npx --yes vercel@65.7.0 deploy --prod --yes --token "$VERCEL_TOKEN")
+          echo "url=$(printf '%s\n' "$out" | tail -n 1)" >> "$GITHUB_OUTPUT"
+      # A deploy can be READY and still serve nothing (a Next.js project with no framework preset served 404 on every
+      # path, 2026-11-13..16). Match the printed deployment's aliases against the project's verified production
+      # domains because Vercel Standard Protection restricts generated and branch aliases, then check production /.
+      - name: Check production
+        env:
+          URL: ${{ steps.deploy.outputs.url }}
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID || 'team_nfckrX7UoY28rW6SsrPzVW3x' }}
+          VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID || 'prj_Cyd7dfPbCMqV3hDg23cEQlL2SZYI' }}
+        run: |
+          case "$URL" in
+            https://*) deployment_host=${URL#https://} ;;
+            *)
+              echo "::error::vercel deploy printed no production URL"
+              exit 1
+              ;;
+          esac
+          case "$deployment_host" in
+            '' | *[!A-Za-z0-9.-]*)
+              echo "::error::vercel deploy printed an invalid deployment URL"
+              exit 1
+              ;;
+          esac
+          deployment=$(curl -fsS --max-time 30 --retry 3 \
+            -H "Authorization: Bearer $VERCEL_TOKEN" \
+            "https://api.vercel.com/v13/deployments/$deployment_host?teamId=$VERCEL_ORG_ID") || {
+            echo "::error::could not read deployment metadata for $URL"
+            exit 1
+          }
+          project_domains=$(curl -fsS --max-time 30 --retry 3 \
+            -H "Authorization: Bearer $VERCEL_TOKEN" \
+            "https://api.vercel.com/v9/projects/$VERCEL_PROJECT_ID/domains?production=true&verified=true&redirects=false&limit=100&teamId=$VERCEL_ORG_ID") || {
+            echo "::error::could not list verified production domains for Vercel project $VERCEL_PROJECT_ID"
+            exit 1
+          }
+          production_domain=$(DEPLOYMENT_JSON="$deployment" PROJECT_DOMAINS_JSON="$project_domains" node -e '
+            try {
+              const deployment = JSON.parse(process.env.DEPLOYMENT_JSON);
+              const projectDomains = JSON.parse(process.env.PROJECT_DOMAINS_JSON).domains;
+              if (deployment.target !== "production" || !Array.isArray(deployment.alias) || !Array.isArray(projectDomains))
+                process.exit(1);
+              const productionDomains = new Set(
+                projectDomains.filter((domain) => domain?.verified === true).map((domain) => domain.name),
+              );
+              const match = deployment.alias.find((alias) => productionDomains.has(alias));
+              if (typeof match !== "string" || match.length === 0) process.exit(1);
+              process.stdout.write(match);
+            } catch {
+              process.exit(1);
+            }
+          ') || {
+            echo "::error::$URL is not a production deployment assigned to a verified production domain"
+            exit 1
+          }
+          case "$production_domain" in
+            *[!A-Za-z0-9.-]*)
+              echo "::error::Vercel returned an invalid production alias for $URL"
+              exit 1
+              ;;
+          esac
+          production_url="https://$production_domain"
+          status=$(curl -sS -o /dev/null -w '%{http_code}' --max-time 30 --retry 3 "$production_url/" || true)
+          case "$status" in
+            2?? | 3??) echo "$production_url/ answered HTTP $status" ;;
+            *)
+              echo "::error::$production_url/ answered HTTP $status after the deploy: check the Vercel project's framework preset and build output"
+              exit 1
+              ;;
+          esac

@@ -222,6 +222,19 @@ async function runTests() {
       }
     })
 
+    await test('Terms page is served and linked from the home page', async () => {
+      const home = await fetchText('/')
+      const terms = await fetchText('/terms')
+      if (!home.body.includes('href="/terms"')) {
+        throw new Error('Home page does not link to the terms')
+      }
+      for (const text of ['Limit of liability', 'Privacy', 'Vibe Build Lab']) {
+        if (!terms.body.includes(text)) {
+          throw new Error(`Terms page is missing: ${text}`)
+        }
+      }
+    })
+
     // Test security - no XSS vulnerabilities in output
     await test('No XSS vulnerabilities in static content', async () => {
       const response = await fetchText('/web/')

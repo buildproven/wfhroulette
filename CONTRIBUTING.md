@@ -94,4 +94,4 @@ Please be respectful and constructive in all interactions. We're here to build g
 
 ---
 
-> **BuildProven LLC** · [buildproven.ai](https://buildproven.ai)
+> **BuildProven** (Vibe Build Lab LLC) · [buildproven.ai](https://buildproven.ai)
