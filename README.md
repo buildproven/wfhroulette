@@ -5,7 +5,7 @@ Randomly (but deterministically) pick one Work-From-Home day per ISO week (Mon-F
 ---
 
 > **Maintainer & Ownership**
-> This project is maintained by **BuildProven LLC**, a studio focused on AI-assisted product development, micro-SaaS, and "vibe coding" workflows for solo founders and small teams.
+> This project is maintained by **BuildProven** (Vibe Build Lab LLC), a studio focused on AI-assisted product development, micro-SaaS, and "vibe coding" workflows for solo founders and small teams.
 > Learn more at **https://www.buildproven.ai**.
 
 ---
@@ -117,6 +117,7 @@ WFHroulette/
 ├── web/
 │   ├── server.js        # Static file server
 │   ├── index.html       # Web UI
+│   ├── terms.html       # Terms and privacy (/terms)
 │   └── app.js           # Frontend JavaScript
 ├── reasons.json         # Sarcastic excuses
 ├── test/                # Test suites
@@ -148,4 +149,4 @@ MIT License - see [LICENSE](LICENSE) for details.
 
 ---
 
-> **BuildProven LLC** · [buildproven.ai](https://buildproven.ai)
+> **BuildProven** (Vibe Build Lab LLC) · [buildproven.ai](https://buildproven.ai)

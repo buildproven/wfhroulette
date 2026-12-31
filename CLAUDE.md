@@ -38,6 +38,7 @@ WFHroulette/
 ├── web/
 │   ├── server.js      # Static file server
 │   ├── index.html     # Web UI
+│   ├── terms.html     # Terms and privacy (/terms)
 │   └── app.js         # Frontend JS
 ├── test/              # Unit + integration tests
 └── reasons.json       # Sarcastic WFH excuses
