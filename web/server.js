@@ -30,6 +30,8 @@ const server = http.createServer((req, res) => {
 
   if (urlPath === '/' || urlPath === '/web' || urlPath === '/web/') {
     filePath = DEFAULT_FILE
+  } else if (urlPath === '/terms') {
+    filePath = path.join(__dirname, 'terms.html')
   }
 
   if (!filePath.startsWith(ROOT)) {
